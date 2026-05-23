@@ -21,7 +21,9 @@ requestSongs() {
         # Only error responses have the 'code' field
         HTTP_RESP_CODE=$(jq -r '.code' <<< "$RESPONSE_JSON")
         # check while-loop condition
-        [ "$songCollection" ] && [ "$HTTP_RESP_CODE" = 'null' ]
+        [ "$HTTP_RESP_CODE" = 'null' ] && \
+            [ "$songCollection" != 'null' ] && \
+            echo "$songCollection" | jq --exit-status '.collection | isempty(.[]) | not' >/dev/null
     do
         echo "got songs"
         jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
@@ -30,3 +32,4 @@ requestSongs() {
 }
 
 requestSongs
+echo "Finished"

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-if [ $SOURCED_ENV -ne 1 ]; then
+sourcedEnv=${SOURCED_ENV:-0}
+if [ "$sourcedEnv" -ne 1 ]; then
     source .env
 fi
 base64ClientCredentials=$(printf "${CLIENT_ID}:${CLIENT_SECRET}" | base64 --wrap 0)

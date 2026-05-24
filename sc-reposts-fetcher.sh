@@ -20,8 +20,8 @@ requestSongs() {
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
         if [ "$songCollection" != 'null' ] && \
-            [ echo "$songCollection" | jq --exit-status '.collection | isempty(.[])' >/dev/null ] && \
-            [ echo "$songCollection" | jq --exit-status '.next_href | isempty(.)' >/dev/null ];
+            echo "$songCollection" | jq --exit-status 'isempty(.[])' >/dev/null && \
+            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
         then
             echo "No more songs to collect"
             exit
@@ -33,7 +33,7 @@ requestSongs() {
         [ "$HTTP_RESP_CODE" = 'null' ]
     do
         if [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status '.collection | isempty(.[]) | not' >/dev/null;
+            echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null;
         then
             echo "got songs"
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
@@ -42,6 +42,7 @@ requestSongs() {
             echo "No songs collected. HTTP Response code from json payload: $HTTP_RESP_CODE"
             jq . <<< "$RESPONSE_JSON"
             exit
+        fi
     done
 }
 

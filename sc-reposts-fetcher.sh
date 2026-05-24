@@ -3,6 +3,7 @@
 source .env
 SOURCED_ENV=1
 source sc-get-api-token.sh
+source sc-refresh-token.sh
 BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
 REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
 SONG_LIMIT=2
@@ -44,5 +45,13 @@ requestSongs() {
     done
 }
 
-requestSongs
+while
+    requestSongs
+    # check while-loop condition
+    [ "$HTTP_RESP_CODE" != 'null' ] && [ "$HTTP_RESP_CODE" != '200' ]
+do
+    refreshApiToken "$REFRESH_TOKEN"
+    BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
+    REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
+done
 echo "Finished"

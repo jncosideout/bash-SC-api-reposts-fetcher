@@ -18,16 +18,29 @@ requestSongs() {
                     )"
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
-        # Only error responses have the 'code' field
+        if [ "$songCollection" != 'null' ] && \
+            [ echo "$songCollection" | jq --exit-status '.collection | isempty(.[])' >/dev/null ] && \
+            [ echo "$songCollection" | jq --exit-status '.next_href | isempty(.)' >/dev/null ];
+        then
+            echo "No more songs to collect"
+            exit
+        fi
+        
+        # Only error responses have the http 'code' field
         HTTP_RESP_CODE=$(jq -r '.code' <<< "$RESPONSE_JSON")
         # check while-loop condition
-        [ "$HTTP_RESP_CODE" = 'null' ] && \
-            [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status '.collection | isempty(.[]) | not' >/dev/null
+        [ "$HTTP_RESP_CODE" = 'null' ]
     do
-        echo "got songs"
-        jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
-        REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
+        if [ "$songCollection" != 'null' ] && \
+            echo "$songCollection" | jq --exit-status '.collection | isempty(.[]) | not' >/dev/null;
+        then
+            echo "got songs"
+            jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
+            REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
+        else
+            echo "No songs collected. HTTP Response code from json payload: $HTTP_RESP_CODE"
+            jq . <<< "$RESPONSE_JSON"
+            exit
     done
 }
 

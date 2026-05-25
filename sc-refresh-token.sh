@@ -12,6 +12,7 @@ refreshApiToken() {
                             --data-urlencode "grant_type=refresh_token" \
                             --data-urlencode "client_id=$CLIENT_ID" \
                             --data-urlencode "client_secret=$CLIENT_SECRET" \
-                            --data-urlencode "refresh_token=$1"
+                            --data-urlencode "refresh_token=$1" | \
+                    tee authToken.json
     )
 }

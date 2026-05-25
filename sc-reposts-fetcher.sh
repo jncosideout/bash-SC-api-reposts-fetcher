@@ -4,14 +4,23 @@ source .env
 SOURCED_ENV=1
 source sc-get-api-token.sh
 source sc-refresh-token.sh
-BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
-REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
-SONG_LIMIT=2
+resetApiToken() {
+    BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
+    REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
+    TOKEN_EXPIRATION=$(jq -r '.expires_in' <<< "$authResponseJson")
+    TOKEN_EXPIRATION=$(($(date +%s) + $TOKEN_EXPIRATION))
+}
+resetApiToken
+SONG_LIMIT=20
 REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/reposts/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
+
+tokenHasExpired() { [ $(date +%s) -gt "$TOKEN_EXPIRATION" ]; }
 
 requestSongs() {
     local songCollection
     while
+        if tokenHasExpired; then break; fi
+        echo "requesting songs"
         RESPONSE_JSON="$( curl -X 'GET' \
                         "$REPOSTS_ENDPOINT" \
                         -H 'accept: application/json; charset=utf-8' \
@@ -49,10 +58,9 @@ requestSongs() {
 while
     requestSongs
     # check while-loop condition
-    [ "$HTTP_RESP_CODE" != 'null' ] && [ "$HTTP_RESP_CODE" != '200' ]
+    [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
     refreshApiToken "$REFRESH_TOKEN"
-    BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
-    REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
+    resetApiToken
 done
 echo "Finished"

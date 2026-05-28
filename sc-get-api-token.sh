@@ -15,7 +15,8 @@ authResponseJson="$(
         -H  "accept: application/json; charset=utf-8" \
         -H  "Content-Type: application/x-www-form-urlencoded" \
         -H  "Authorization: Basic ${base64ClientCredentials}" \
-        --data-urlencode "grant_type=client_credentials"
+        --data-urlencode "grant_type=client_credentials" | \
+    tee authToken.json
 )"
 
 # authResponseJson="$(< authToken.json)" # uncomment for testing

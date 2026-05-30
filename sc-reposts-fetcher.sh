@@ -30,12 +30,6 @@ requestSongs() {
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
         songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
-        if [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status 'isempty(.[])' >/dev/null
-        then
-            echo "No more songs to collect"
-            exit
-        fi
         
         # Only error responses have the http 'code' field
         HTTP_RESP_CODE=$(jq -r '.code' <<< "$RESPONSE_JSON")

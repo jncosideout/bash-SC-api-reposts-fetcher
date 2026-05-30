@@ -31,8 +31,7 @@ requestSongs() {
         sleep $PAUSE
         songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
         if [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status 'isempty(.[])' >/dev/null && \
-            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
+            echo "$songCollection" | jq --exit-status 'isempty(.[])' >/dev/null
         then
             echo "No more songs to collect"
             exit
@@ -50,7 +49,16 @@ requestSongs() {
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
             REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         else
-            echo "No songs collected. HTTP Response code from json payload: $HTTP_RESP_CODE"
+            echo "No songs collected"
+            echo "=======json response dump========"
+            jq . <<< "$RESPONSE_JSON"
+            exit
+        fi
+        if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
+            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
+        then
+            echo "No more songs to collect"
+            echo "=======json response dump========"
             jq . <<< "$RESPONSE_JSON"
             exit
         fi

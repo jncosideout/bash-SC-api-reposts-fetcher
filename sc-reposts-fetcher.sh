@@ -12,6 +12,7 @@ resetApiToken() {
 }
 resetApiToken
 SONG_LIMIT=20
+PAUSE=$(( 1 + SONG_LIMIT / 50 ))
 REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/reposts/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
 
 tokenHasExpired() { [ $(date +%s) -gt "$TOKEN_EXPIRATION" ]; }
@@ -27,6 +28,7 @@ requestSongs() {
                         -H "Authorization: Bearer $BEARER_TOKEN"
                     )"
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
+        sleep $PAUSE
         songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
         if [ "$songCollection" != 'null' ] && \
             echo "$songCollection" | jq --exit-status 'isempty(.[])' >/dev/null && \

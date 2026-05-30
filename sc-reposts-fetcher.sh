@@ -11,7 +11,7 @@ resetApiToken() {
     TOKEN_EXPIRATION=$(($(date +%s) + $TOKEN_EXPIRATION))
 }
 resetApiToken
-SONG_LIMIT=20
+SONG_LIMIT=200
 PAUSE=$(( 1 + SONG_LIMIT / 50 ))
 REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/reposts/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
 

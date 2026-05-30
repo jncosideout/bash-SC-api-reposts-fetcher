@@ -44,16 +44,16 @@ requestSongs() {
             REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         else
             echo "No songs collected"
-            echo "=======json response dump========"
-            jq . <<< "$RESPONSE_JSON"
+            echo "=======writing last-response.json========"
+            jq . <<< "$RESPONSE_JSON" > last-response.json
             exit
         fi
         if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
             echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
         then
             echo "No more songs to collect"
-            echo "=======json response dump========"
-            jq . <<< "$RESPONSE_JSON"
+            echo "=======writing last-response.json========"
+            jq . <<< "$RESPONSE_JSON" > last-response.json
             exit
         fi
     done
@@ -64,6 +64,7 @@ while
     # check while-loop condition
     [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
+    echo "Refreshing api token"
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken
 done

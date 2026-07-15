@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-USER_SEARCH_QUERY="stelloydtunes" #"$1"
+USER_SEARCH_QUERY="$1"
 # use jq to urlencode query
 USER_SEARCH_QUERY=$(jq -r --null-input --arg q "$USER_SEARCH_QUERY" '$q|@uri')
 BEARER_TOKEN="$2"

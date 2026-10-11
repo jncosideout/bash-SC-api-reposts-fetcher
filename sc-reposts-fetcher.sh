@@ -29,7 +29,7 @@ requestSongs() {
                     )"
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
-        songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON")
+        songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON" 2>> error.txt)
         
         # Only error responses have the http 'code' field
         HTTP_RESP_CODE=$(jq -r '.code' <<< "$RESPONSE_JSON")
@@ -37,7 +37,7 @@ requestSongs() {
         [ "$HTTP_RESP_CODE" = 'null' ]
     do
         if [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null;
+            echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null 2>> error.txt;
         then
             echo "got songs"
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
@@ -49,7 +49,7 @@ requestSongs() {
             exit
         fi
         if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
-            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
+            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null 2>> error.txt;
         then
             echo "No more songs to collect"
             echo "=======writing last-response.json========"
@@ -64,6 +64,8 @@ while
     # check while-loop condition
     [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
+    echo "$HTTP_RESP_CODE" >> error.txt
+    echo "$RESPONSE_JSON" >> error.txt
     echo "Refreshing api token"
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken

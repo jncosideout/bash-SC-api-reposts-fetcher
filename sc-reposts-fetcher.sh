@@ -8,14 +8,14 @@ resetApiToken() {
     BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
     REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
     TOKEN_EXPIRATION=$(jq -r '.expires_in' <<< "$authResponseJson")
-    TOKEN_EXPIRATION=$(($(date +%s) + $TOKEN_EXPIRATION))
+    TOKEN_EXPIRATION=$(($(date +%s) + ${TOKEN_EXPIRATION:-0}))
 }
 resetApiToken
 SONG_LIMIT=200
 PAUSE=$(( 1 + SONG_LIMIT / 50 ))
 REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/reposts/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
 
-tokenHasExpired() { [ $(date +%s) -gt "$TOKEN_EXPIRATION" ]; }
+tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 
 requestSongs() {
     local songCollection

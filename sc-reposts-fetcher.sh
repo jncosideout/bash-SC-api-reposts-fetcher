@@ -19,10 +19,10 @@ tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 
 dumpJsonErrors() {
     local errorMessage="~~~ $1 ~~~"
-    echo "=============================" >> error.txt
-    echo "$errorMessage" >> error.txt
-    echo "~~~~~~~~~ JSON DUMP ~~~~~~~~~" >> error.txt
-    jq . <<< "$RESPONSE_JSON" >> error.txt
+    echo "=============================" | tee -a error.txt
+    echo "$errorMessage" | tee -a error.txt
+    echo "~~~~~~~~~ JSON DUMP ~~~~~~~~~" | tee -a error.txt
+    jq . <<< "$RESPONSE_JSON" | tee -a error.txt
 }
 
 requestSongs() {
@@ -35,35 +35,38 @@ requestSongs() {
                         -H 'accept: application/json; charset=utf-8' \
                         -H "Authorization: Bearer $BEARER_TOKEN" \
                         2>> error.txt
-                    )" || echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~" >> error.txt \
-                       && echo "~~~~~~~~~~ TOKEN ~~~~~~~~~~ \n $BEARER_TOKEN" >> error.txt
+                    )" || {
+                        echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~" | tee -a error.txt
+                        echo "~~~~~~~~~~ URL ~~~~~~~~~~ \n $REPOSTS_ENDPOINT" | tee -a error.txt
+                        echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee -a error.txt
+                    }
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
         songCollection=$(jq -er '.collection' <<< "$RESPONSE_JSON" 2>> error.txt) || dumpJsonErrors "jq failed to parse song .collection"
         
         # Only error responses have the http 'code' field
-        HTTP_RESP_CODE=$(jq -er '.code' <<< "$RESPONSE_JSON") || dumpJsonErrors "jq failed to parse HTTP .code"
+        HTTP_RESP_CODE=$(jq -er '.code' <<< "$RESPONSE_JSON")
         # check while-loop condition
         [ "$HTTP_RESP_CODE" = 'null' ]
     do
         if [ "$songCollection" != 'null' ] && \
-            echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null 2>> error.txt;
+            echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null;
         then
             echo "got songs"
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
             REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         else
-            echo "No songs collected"
-            echo "=======writing last-response.json========"
-            jq . <<< "$RESPONSE_JSON" > last-response.json
+            echo "==============================" | tee -a error.txt
+            echo "No songs collected" | tee -a error.txt
+            dumpJsonErrors "=======writing last response========"
             exit
         fi
         if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
-            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null 2>> error.txt;
+            echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
         then
-            echo "No more songs to collect"
-            echo "=======writing last-response.json========"
-            jq . <<< "$RESPONSE_JSON" > last-response.json
+            echo "==============================" | tee -a error.txt
+            echo "No more songs to collect" | tee -a error.txt
+            dumpJsonErrors "=======writing last response========"
             exit
         fi
     done
@@ -74,8 +77,8 @@ while
     # check while-loop condition
     [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
-    dumpJsonErrors "Dump json and HTTP code before refreshApiToken. HTTP=$HTTP_RESP_CODE"
-    echo "Refreshing api token"
+    echo "===============" | tee -a error.txt
+    echo "Refreshing api token" | tee -a error.txt
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken
 done

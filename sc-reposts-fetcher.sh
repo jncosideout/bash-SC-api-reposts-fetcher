@@ -17,22 +17,32 @@ REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_I
 
 tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 
+dumpJsonErrors() {
+    local errorMessage="~~~ $1 ~~~"
+    echo "=============================" >> error.txt
+    echo "$errorMessage" >> error.txt
+    echo "~~~~~~~~~ JSON DUMP ~~~~~~~~~" >> error.txt
+    jq . <<< "$RESPONSE_JSON" >> error.txt
+}
+
 requestSongs() {
     local songCollection
     while
         if tokenHasExpired; then break; fi
         echo "requesting songs"
-        RESPONSE_JSON="$( curl -X 'GET' \
+        RESPONSE_JSON="$( curl -sS -X 'GET' \
                         "$REPOSTS_ENDPOINT" \
                         -H 'accept: application/json; charset=utf-8' \
-                        -H "Authorization: Bearer $BEARER_TOKEN"
-                    )"
+                        -H "Authorization: Bearer $BEARER_TOKEN" \
+                        2>> error.txt
+                    )" || echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~" >> error.txt \
+                       && echo "~~~~~~~~~~ TOKEN ~~~~~~~~~~ \n $BEARER_TOKEN" >> error.txt
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
-        songCollection=$(jq -r '.collection' <<< "$RESPONSE_JSON" 2>> error.txt)
+        songCollection=$(jq -er '.collection' <<< "$RESPONSE_JSON" 2>> error.txt) || dumpJsonErrors "jq failed to parse song .collection"
         
         # Only error responses have the http 'code' field
-        HTTP_RESP_CODE=$(jq -r '.code' <<< "$RESPONSE_JSON")
+        HTTP_RESP_CODE=$(jq -er '.code' <<< "$RESPONSE_JSON") || dumpJsonErrors "jq failed to parse HTTP .code"
         # check while-loop condition
         [ "$HTTP_RESP_CODE" = 'null' ]
     do
@@ -64,8 +74,7 @@ while
     # check while-loop condition
     [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
-    echo "$HTTP_RESP_CODE" >> error.txt
-    echo "$RESPONSE_JSON" >> error.txt
+    dumpJsonErrors "Dump json and HTTP code before refreshApiToken. HTTP=$HTTP_RESP_CODE"
     echo "Refreshing api token"
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken

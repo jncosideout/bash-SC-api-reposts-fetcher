@@ -18,7 +18,7 @@ REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_I
 tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 
 dumpJsonErrors() {
-    local errorMessage="~~~ $1 ~~~"
+    local errorMessage="~~~ $1 ~~~ $(date +%s)"
     echo "=============================" | tee -a error.txt
     echo "$errorMessage" | tee -a error.txt
     echo "~~~~~~~~~ JSON DUMP ~~~~~~~~~" | tee -a error.txt
@@ -29,7 +29,7 @@ requestSongs() {
     local songCollection
     while
         if tokenHasExpired; then break; fi
-        echo "requesting songs"
+        echo "requesting songs $(date +%s)" | tee -a error.txt
         RESPONSE_JSON="$( curl -sS -X 'GET' \
                         "$REPOSTS_ENDPOINT" \
                         -H 'accept: application/json; charset=utf-8' \
@@ -37,7 +37,8 @@ requestSongs() {
                         2>> error.txt
                     )" || {
                         echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~" | tee -a error.txt
-                        echo "~~~~~~~~~~ URL ~~~~~~~~~~ \n $REPOSTS_ENDPOINT" | tee -a error.txt
+                        echo "~~~~~~~~~~ URL ~~~~~~~~~~" | tee -a error.txt
+                        echo "$REPOSTS_ENDPOINT" | tee -a error.txt
                         echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee -a error.txt
                     }
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
@@ -52,7 +53,7 @@ requestSongs() {
         if [ "$songCollection" != 'null' ] && \
             echo "$songCollection" | jq --exit-status 'isempty(.[]) | not' >/dev/null;
         then
-            echo "got songs"
+            echo "got songs $(date +%s)" | tee -a error.txt
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
             REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         else
@@ -72,14 +73,15 @@ requestSongs() {
     done
 }
 
+echo "Starting fetch" | tee -a error.txt
 while
     requestSongs
     # check while-loop condition
     [ "$HTTP_RESP_CODE" != 'null' ] || tokenHasExpired
 do
     echo "===============" | tee -a error.txt
-    echo "Refreshing api token" | tee -a error.txt
+    echo "Refreshing api token $(date +%s)" | tee -a error.txt
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken
 done
-echo "Finished"
+echo "Finished $(date +%s)" | tee -a error.txt

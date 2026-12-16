@@ -58,13 +58,14 @@ requestSongs() {
         then
             echo "got songs $(date +%s)" | tee -a error.txt
             jq -r '.[].permalink_url' <<< "$songCollection" | cut -d '?' -f 1 >> newSongList.txt
-            REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         else
             echo "==============================" | tee -a error.txt
             echo "No songs collected" | tee -a error.txt
             dumpJsonErrors "=======writing last response========"
-            exit
         fi
+
+        REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
+        
         if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
             echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
         then

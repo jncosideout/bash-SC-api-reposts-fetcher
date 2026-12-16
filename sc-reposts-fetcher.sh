@@ -20,6 +20,7 @@ tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 dumpJsonErrors() {
     local errorMessage="~~~ $1 ~~~ $(date +%s)"
     echo "=============================" | tee -a error.txt
+    echo "Last http response code=$HTTP_RESP_CODE" | tee -a error.txt
     echo "$errorMessage" | tee -a error.txt
     echo "~~~~~~~~~ JSON DUMP ~~~~~~~~~" | tee -a error.txt
     jq . <<< "$RESPONSE_JSON" | tee -a error.txt
@@ -43,10 +44,12 @@ requestSongs() {
                     }
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
-        songCollection=$(jq -er '.collection' <<< "$RESPONSE_JSON" 2>> error.txt) || dumpJsonErrors "jq failed to parse song .collection"
         
         # Only error responses have the http 'code' field
         HTTP_RESP_CODE=$(jq -er '.code' <<< "$RESPONSE_JSON")
+        
+        songCollection=$(jq -er '.collection' <<< "$RESPONSE_JSON" 2>> error.txt) || dumpJsonErrors "jq failed to parse song .collection"
+
         # check while-loop condition
         [ "$HTTP_RESP_CODE" = 'null' ]
     do

@@ -78,6 +78,7 @@ requestSongs() {
 }
 
 echo "Starting fetch" | tee -a error.txt
+startTime="$(date +%s)"
 while
     requestSongs
     # check while-loop condition
@@ -88,4 +89,6 @@ do
     refreshApiToken "$REFRESH_TOKEN"
     resetApiToken
 done
-echo "Finished $(date +%s)" | tee -a error.txt
+endTime="$(date +%s)"
+totalTime=((endTime - startTime))
+echo "Finished $endTime. Total time= $totalTime" | tee -a error.txt

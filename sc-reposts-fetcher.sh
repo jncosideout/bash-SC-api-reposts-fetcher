@@ -7,8 +7,9 @@ source sc-refresh-token.sh
 resetApiToken() {
     BEARER_TOKEN=$(jq -r '.access_token' <<< "$authResponseJson")
     REFRESH_TOKEN=$(jq -r '.refresh_token' <<< "$authResponseJson")
-    TOKEN_EXPIRATION=$(jq -r '.expires_in' <<< "$authResponseJson")
-    TOKEN_EXPIRATION=$(($(date +%s) + ${TOKEN_EXPIRATION:-0}))
+    local expires_in=$(jq -r '.expires_in' <<< "$authResponseJson")
+    local fetch_time=$(jq -r '.fetch_time' <<< "$authResponseJson")
+    TOKEN_EXPIRATION=$((${fetch_time:-$(date +%s)} + ${expires_in:-0}))
 }
 resetApiToken
 SONG_LIMIT=200

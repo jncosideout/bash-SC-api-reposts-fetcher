@@ -1,5 +1,20 @@
 #!/usr/bin/env bash
 
+if [ -s "error.txt" ]; then
+    read -n 1 -p "error.txt exists. Remove? y/n" choice
+    echo ""
+    if [ $choice = "y" ]; then
+        rm error.txt
+    fi
+fi
+if [ -s "newSongList.txt" ]; then
+    read -n 1 -p "newSongList.txt exists. Remove? y/n" choice
+    echo ""
+    if [ $choice = "y" ]; then
+        rm newSongList.txt
+    fi
+fi
+
 source .env
 SOURCED_ENV=1
 source sc-get-api-token.sh
@@ -78,20 +93,6 @@ requestSongs() {
     done
 }
 
-if [ -s "error.txt" ]; then
-    read -n 1 -p "error.txt exists. Remove? y/n" choice
-    echo ""
-    if [ $choice = "y" ]; then
-        rm error.txt
-    fi
-fi
-if [ -s "newSongList.txt" ]; then
-    read -n 1 -p "newSongList.txt exists. Remove? y/n" choice
-    echo ""
-    if [ $choice = "y" ]; then
-        rm newSongList.txt
-    fi
-fi
 echo "Starting fetch" | tee -a error.txt
 startTime="$(date +%s)"
 while

@@ -53,11 +53,10 @@ requestSongs() {
                         -H "Authorization: Bearer $BEARER_TOKEN" \
                         2>> error.txt
                     )" || {
-                        echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~" | tee -a error.txt
-                        echo "~~~~~~~~~~ URL ~~~~~~~~~~" | tee -a error.txt
-                        echo "$REPOSTS_ENDPOINT" | tee -a error.txt
-                        echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" | tee -a error.txt
-                    }
+                               echo "~~~~~~~~~~ curl error getting songs ~~~~~~~~~~"
+                               echo "~~~~~~~~~~ URL ~~~~~~~~~~"
+                               echo "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+                           } | tee -a error.txt
         # RESPONSE_JSON=$(< sample-reposts-resp.json) # uncomment for testing
         sleep $PAUSE
         

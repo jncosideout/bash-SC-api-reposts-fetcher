@@ -29,7 +29,7 @@ resetApiToken() {
 resetApiToken
 SONG_LIMIT=200
 PAUSE=$(( 1 + SONG_LIMIT / 50 ))
-REPOSTS_ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/reposts/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
+ENDPOINT="https://api.soundcloud.com/users/soundcloud%3Ausers%3A${USER_ID}/${FETCH_TYPE}/tracks?access=playable,preview,blocked&limit=${SONG_LIMIT}&linked_partitioning=true"
 
 tokenHasExpired() { [ $(date +%s) -ge ${TOKEN_EXPIRATION:-0} ]; }
 
@@ -48,7 +48,7 @@ requestSongs() {
         if tokenHasExpired; then break; fi
         echo "requesting songs $(date +%s)" | tee -a error.txt
         RESPONSE_JSON="$( curl -sS -X 'GET' \
-                        "$REPOSTS_ENDPOINT" \
+                        "$ENDPOINT" \
                         -H 'accept: application/json; charset=utf-8' \
                         -H "Authorization: Bearer $BEARER_TOKEN" \
                         2>> error.txt
@@ -79,9 +79,9 @@ requestSongs() {
             dumpJsonErrors "=======writing last response========"
         fi
 
-        REPOSTS_ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
+        ENDPOINT=$(jq -r '.next_href' <<< "$RESPONSE_JSON")
         
-        if [ "$REPOSTS_ENDPOINT" = 'null' ] || \
+        if [ "$ENDPOINT" = 'null' ] || \
             echo "$RESPONSE_JSON" | jq --exit-status '.next_href == ""' >/dev/null;
         then
             echo "==============================" | tee -a error.txt
